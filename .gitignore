@@ -27,3 +27,4 @@ extracted_features.csv
 # Publicly included model artifacts and extracted demo output
 !/artifacts/*.pkl
 !/artifacts/extracted_features.csv
+!/pcap_demo/deauth_capture.pcapng

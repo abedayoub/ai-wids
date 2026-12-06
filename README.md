@@ -14,7 +14,7 @@ This project is a research/demo tool, not a production wireless intrusion preven
 - `deauth_flooding_detector.py` — extracts fields from a saved capture using `tshark` and classifies packets.
 - `deauth_detector_demo.ipynb` — notebook walkthrough of the pipeline.
 
-The repository includes trained model/preprocessing artifacts and a sample extracted-features CSV under `artifacts/`. The CSV contains Wi-Fi MAC-address fields from the demo traffic. The packet capture itself and AWID dataset files are not included. The preprocessing pipeline downloads AWID-CLS-R when you train a new model.
+The repository includes trained model/preprocessing artifacts, a sample extracted-features CSV, and the demo packet capture under `artifacts/` and `pcap_demo/`. The CSV and capture contain Wi-Fi MAC-address fields; the capture also contains SSID values. The AWID dataset files are not included. The preprocessing pipeline downloads AWID-CLS-R when you train a new model.
 
 ## Requirements
 
@@ -70,7 +70,7 @@ The detector uses the files in `artifacts/`, invokes `tshark`, and overwrites `a
 
 One recorded demo run reported 3,823 packets as `flooding`; among deauthentication frames, it reported 8,344 as `normal` and 3,823 as `flooding`. This is an example output, not a performance guarantee.
 
-Only analyze traffic and captures you own or have explicit permission to inspect. The included CSV contains MAC addresses; review it for sensitive information before redistributing it. Avoid committing packet captures, which may contain additional device identifiers or sensitive traffic.
+Only analyze traffic and captures you own or have explicit permission to inspect. The included CSV and demo capture contain MAC addresses, and the capture contains SSID values. Review these identifiers before redistributing the repository. Do not commit additional packet captures unless you have permission to publish any information they contain.
 
 ## Limitations
 
