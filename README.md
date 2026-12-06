@@ -14,7 +14,7 @@ This project is a research/demo tool, not a production wireless intrusion preven
 - `deauth_flooding_detector.py` — extracts fields from a saved capture using `tshark` and classifies packets.
 - `deauth_detector_demo.ipynb` — notebook walkthrough of the pipeline.
 
-Dataset files, trained artifacts, extracted packet data, and packet captures are not distributed in this repository. The data pipeline downloads the dataset when run; you must train the model before running inference.
+The repository includes trained model/preprocessing artifacts and a sample extracted-features CSV under `artifacts/`. The CSV contains Wi-Fi MAC-address fields from the demo traffic. The packet capture itself and AWID dataset files are not included. The preprocessing pipeline downloads AWID-CLS-R when you train a new model.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ From the project directory, train the model:
 python train_model.py
 ```
 
-This downloads and preprocesses AWID-CLS-R, trains the classifier, and saves the model and preprocessing objects under `artifacts/`. These generated files are intentionally ignored by Git.
+This downloads and preprocesses AWID-CLS-R, trains the classifier, and saves the model and preprocessing objects under `artifacts/`, replacing the included model artifacts.
 
 For evaluation and the end-to-end walkthrough, open and run `deauth_detector_demo.ipynb` in Jupyter. The evaluation uses the test split returned by the preprocessing pipeline. Dataset size can require substantial memory and processing time.
 
@@ -60,17 +60,17 @@ In the recorded notebook run, overall accuracy was 95.48%, but the test split is
 
 ## Run offline capture inference
 
-After training, provide a capture that you are authorized to analyze. For example, put a `.pcap` or `.pcapng` file at `pcap_demo/deauth_capture.pcapng`, then run:
+The repository includes pre-trained model artifacts, so you can run inference without training first. To analyze your own capture, provide a file that you are authorized to inspect. For example, put a `.pcap` or `.pcapng` file at `pcap_demo/deauth_capture.pcapng`, then run:
 
 ```bash
 python -c "from deauth_flooding_detector import deauth_detect; deauth_detect('pcap_demo/deauth_capture.pcapng')"
 ```
 
-The detector uses the locally generated files in `artifacts/`, invokes `tshark`, and writes extracted fields to `artifacts/extracted_features.csv`. Ensure `tshark` can read the capture. Results may differ across captures, `tshark` versions, and environments.
+The detector uses the files in `artifacts/`, invokes `tshark`, and overwrites `artifacts/extracted_features.csv` with extracted fields. Ensure `tshark` can read the capture. Results may differ across captures, `tshark` versions, and environments.
 
 One recorded demo run reported 3,823 packets as `flooding`; among deauthentication frames, it reported 8,344 as `normal` and 3,823 as `flooding`. This is an example output, not a performance guarantee.
 
-Only analyze traffic and captures you own or have explicit permission to inspect. Avoid committing captures: they may contain device identifiers or other sensitive information.
+Only analyze traffic and captures you own or have explicit permission to inspect. The included CSV contains MAC addresses; review it for sensitive information before redistributing it. Avoid committing packet captures, which may contain additional device identifiers or sensitive traffic.
 
 ## Limitations
 

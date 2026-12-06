@@ -23,3 +23,7 @@ extracted_features.csv
 .env
 .env.*
 !.env.example
+
+# Publicly included model artifacts and extracted demo output
+!/artifacts/*.pkl
+!/artifacts/extracted_features.csv
