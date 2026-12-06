@@ -10,5 +10,5 @@ joblib==1.5.3
 jupyter==1.1.1
 filelock>=4.3.0,<5
 pillow>=13.0.0,<14
-soupsieve>=3.0.2,<4
+soupsieve>=4.0.0,<5
 tornado>=6.6.1,<7
