@@ -1,31 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-# Exit immediately if a command exits with a non-zero status
-set -e
+set -euo pipefail
 
-echo "========================================"
-echo "Installing System Dependencies (tshark)"
-echo "========================================"
+python -m pip install -r requirements.txt
 
-# Update the package lists
-sudo apt-get update -y
-
-# Pre-answer "yes" to the non-superuser capture question for tshark/wireshark
-echo "wireshark-common wireshark-common/install-setuid boolean true" | sudo debconf-set-selections
-
-# Install tshark non-interactively
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tshark
-
-echo ""
-echo "========================================"
-echo "Installing Python Dependencies"
-echo "========================================"
-
-# Install the Python packages required for data processing and ML
-pip install -r requirements.txt
-pip install --upgrade --force-reinstall numpy matplotlib
-
-echo ""
-echo "========================================"
-echo "All requirements installed successfully!"
-echo "========================================"
+if ! command -v tshark >/dev/null 2>&1; then
+    printf '%s\n' \
+        "Python dependencies installed. tshark is not installed." \
+        "Install tshark with your operating system's package manager before running capture inference."
+else
+    printf '%s\n' "Python dependencies and tshark are available."
+fi

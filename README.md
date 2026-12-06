@@ -13,12 +13,13 @@ This project is a research/demo tool, not a production wireless intrusion preven
 - `results_visualization.py` — reports evaluation metrics and plots a confusion matrix.
 - `deauth_flooding_detector.py` — extracts fields from a saved capture using `tshark` and classifies packets.
 - `deauth_detector_demo.ipynb` — notebook walkthrough of the pipeline.
+- [Model card](MODEL_CARD.md) — documents training provenance, evaluation, and intended use.
 
-The repository includes trained model/preprocessing artifacts, a sample extracted-features CSV, and the demo packet capture under `artifacts/` and `pcap_demo/`. The CSV and capture contain Wi-Fi MAC-address fields; the capture also contains SSID values. The AWID dataset files are not included. The preprocessing pipeline downloads AWID-CLS-R when you train a new model.
+The repository includes trained model/preprocessing artifacts under `artifacts/`. For privacy, extracted traffic and packet captures are not included in the current branch; earlier published commits still contain the original demo CSV and PCAP. The AWID dataset files are not included. The preprocessing pipeline downloads AWID-CLS-R when you train a new model.
 
 ## Requirements
 
-- Python 3.10 (the project was tested with Python 3.10.12)
+- Python 3.11–3.12 (CI tests both versions)
 - `tshark` for offline packet-capture extraction
 - Kaggle access to the dataset used by the preprocessing pipeline
 
@@ -36,7 +37,7 @@ sudo apt-get install tshark
 Create and activate a virtual environment, then install the Python dependencies:
 
 ```bash
-python3.10 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
@@ -63,14 +64,31 @@ In the recorded notebook run, overall accuracy was 95.48%, but the test split is
 The repository includes pre-trained model artifacts, so you can run inference without training first. To analyze your own capture, provide a file that you are authorized to inspect. For example, put a `.pcap` or `.pcapng` file at `pcap_demo/deauth_capture.pcapng`, then run:
 
 ```bash
-python -c "from deauth_flooding_detector import deauth_detect; deauth_detect('pcap_demo/deauth_capture.pcapng')"
+python deauth_flooding_detector.py pcap_demo/deauth_capture.pcapng
 ```
 
-The detector uses the files in `artifacts/`, invokes `tshark`, and overwrites `artifacts/extracted_features.csv` with extracted fields. Ensure `tshark` can read the capture. Results may differ across captures, `tshark` versions, and environments.
+The detector uses the files in `artifacts/`, invokes `tshark`, and writes extracted fields to `artifacts/extracted_features.csv` by default. Change the output path with `--csv-output`. Ensure `tshark` can read the capture. Results may differ across captures, `tshark` versions, and environments. Run `python deauth_flooding_detector.py --help` for command options.
 
-One recorded demo run reported 3,823 packets as `flooding`; among deauthentication frames, it reported 8,344 as `normal` and 3,823 as `flooding`. This is an example output, not a performance guarantee.
+An earlier run on the demo capture reported 3,823 packets as `flooding`; among deauthentication frames, it reported 8,344 as `normal` and 3,823 as `flooding`. The capture is no longer included in the current branch. These counts are an example, not a performance guarantee.
 
-Only analyze traffic and captures you own or have explicit permission to inspect. The included CSV and demo capture contain MAC addresses, and the capture contains SSID values. Review these identifiers before redistributing the repository. Do not commit additional packet captures unless you have permission to publish any information they contain.
+Only analyze traffic and captures you own or have explicit permission to inspect. Packet captures and extracted CSVs can contain MAC addresses, SSIDs, and other sensitive information. Review and sanitize your data before sharing it; generated extracted CSVs and packet captures are ignored by Git.
+
+## Development and security checks
+
+Install the development tools and run the local checks:
+
+```bash
+python -m pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+pytest
+bandit -r . -x ./.venv,./tests -ll
+pip-audit -s osv --timeout 20 --progress-spinner off -r requirements-dev.txt
+```
+
+GitHub Actions runs tests and Ruff on Python 3.10–3.12, plus CodeQL, Bandit, Gitleaks, and `pip-audit`. Dependabot checks Python and GitHub Actions dependencies weekly. Creating a `v*` tag runs the same quality checks and publishes a GitHub Release with generated release notes and source archives.
+
+For stronger merge controls, enable branch protection for `main` in GitHub settings and require the CI and CodeQL checks before merging. Dependabot and security workflows can also be selected as required checks after their first successful run.
 
 ## Limitations
 

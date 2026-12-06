@@ -1,29 +1,74 @@
+import argparse
+import shutil
 import subprocess
-import pandas as pd
 from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import joblib
-import warnings
-
-warnings.filterwarnings("ignore")
 
 
-def deauth_detect(
-    pcap_file=Path(__file__).resolve().parent / "pcap_demo/deauth_capture.pcapng",
-    csv_file=Path(__file__).resolve().parent / "artifacts/extracted_features.csv",
-):
-    # Get the artifacts directory where the script is located
-    script_dir = Path(__file__).resolve().parent
-    artifacts_dir = script_dir / "artifacts"
-    artifacts_dir.mkdir(parents=True, exist_ok=True)
+def _load_artifacts(artifacts_dir):
+    artifact_names = (
+        "awid_rf_model.pkl",
+        "awid_imputer.pkl",
+        "awid_le_target.pkl",
+        "awid_feature_cols.pkl",
+        "awid_all_fields.pkl",
+    )
+    missing = [name for name in artifact_names if not (artifacts_dir / name).is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing model artifacts in {artifacts_dir}: {', '.join(missing)}. "
+            "Run `python train_model.py` first."
+        )
 
-    # 1. Load artifacts
-    print("Loading artifacts...")
     rf_model = joblib.load(artifacts_dir / "awid_rf_model.pkl")
     imputer = joblib.load(artifacts_dir / "awid_imputer.pkl")
     le_target = joblib.load(artifacts_dir / "awid_le_target.pkl")
     feature_cols = joblib.load(artifacts_dir / "awid_feature_cols.pkl")
     all_awid_fields = joblib.load(artifacts_dir / "awid_all_fields.pkl")
+    return rf_model, imputer, le_target, feature_cols, all_awid_fields
+
+
+def _build_tshark_command(pcap_file, fields):
+    command = [
+        "tshark",
+        "-r",
+        str(pcap_file),
+        "-T",
+        "fields",
+        "-E",
+        "header=y",
+        "-E",
+        "separator=,",
+    ]
+    for field in fields:
+        command.extend(["-e", field])
+    return command
+
+
+def deauth_detect(pcap_file, csv_file=None):
+    script_dir = Path(__file__).resolve().parent
+    artifacts_dir = script_dir / "artifacts"
+    pcap_file = Path(pcap_file)
+    csv_file = (
+        Path(csv_file)
+        if csv_file is not None
+        else artifacts_dir / "extracted_features.csv"
+    )
+
+    if not pcap_file.is_file():
+        raise FileNotFoundError(f"Packet capture does not exist: {pcap_file}")
+    if shutil.which("tshark") is None:
+        raise FileNotFoundError(
+            "`tshark` was not found. Install Wireshark/tshark and ensure it is on PATH."
+        )
+
+    print("Loading artifacts...")
+    rf_model, imputer, le_target, feature_cols, all_awid_fields = _load_artifacts(
+        artifacts_dir
+    )
 
     # Define invalid fields
     invalid_fields = [
@@ -102,25 +147,28 @@ def deauth_detect(
     valid_fields = [f for f in all_awid_fields if f not in invalid_fields]
 
     print("1. Extracting packets with tshark...")
-    tshark_cmd = [
-        "tshark",
-        "-r",
-        str(pcap_file),
-        "-T",
-        "fields",
-        "-E",
-        "header=y",
-        "-E",
-        "separator=,",
-    ]
-    for f in valid_fields:
-        tshark_cmd.extend(["-e", f])
-
+    csv_file.parent.mkdir(parents=True, exist_ok=True)
     with open(csv_file, "w") as outfile:
-        subprocess.run(tshark_cmd, stdout=outfile)
+        subprocess.run(
+            _build_tshark_command(pcap_file, valid_fields),
+            stdout=outfile,
+            check=True,
+            text=True,
+        )
 
     print("2. Aligning features to AWID structure...")
     extracted_df = pd.read_csv(csv_file, low_memory=False)
+    if extracted_df.empty:
+        raise ValueError(f"No packets were extracted from {pcap_file}.")
+
+    required_fields = {"wlan.fc.type", "wlan.fc.subtype"}
+    missing_fields = required_fields.difference(extracted_df.columns)
+    if missing_fields:
+        raise ValueError(
+            "The extracted capture is missing required fields: "
+            + ", ".join(sorted(missing_fields))
+        )
+
     df_new = pd.DataFrame(np.nan, index=range(len(extracted_df)), columns=range(155))
 
     for col in extracted_df.columns:
@@ -158,6 +206,7 @@ def deauth_detect(
 
     for f in tshark_artifacts:
         if f in X_new.columns:
+            X_new[f] = X_new[f].astype(float)
             X_new.loc[deauth_mask, f] = 0.0
 
     X_new_imputed = pd.DataFrame(imputer.transform(X_new), columns=X_new.columns)
@@ -186,6 +235,26 @@ def deauth_detect(
             f"Flooding Deauths: {len(deauth_samples[deauth_samples['Detected_Attack'] == 'flooding'])}"
         )
 
+    return X_new_imputed
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Classify packets in an offline Wi-Fi packet capture."
+    )
+    parser.add_argument(
+        "pcap_file",
+        type=Path,
+        help="Path to a .pcap or .pcapng file you are authorized to analyze.",
+    )
+    parser.add_argument(
+        "--csv-output",
+        type=Path,
+        help="Path for extracted packet fields (default: artifacts/extracted_features.csv).",
+    )
+    args = parser.parse_args(argv)
+    deauth_detect(args.pcap_file, args.csv_output)
+
 
 if __name__ == "__main__":
-    deauth_detect()
+    main()

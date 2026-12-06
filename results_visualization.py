@@ -1,11 +1,19 @@
+from pathlib import Path
+
 import joblib
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
-from dataset_preprocessing import get_preprocessed_data
+
 
 def visualize_results(X_test, y_test_encoded, le_target):
-    rf_model = joblib.load("artifacts/awid_rf_model.pkl")
+    artifacts_dir = Path(__file__).resolve().parent / "artifacts"
+    model_path = artifacts_dir / "awid_rf_model.pkl"
+    if not model_path.is_file():
+        raise FileNotFoundError(
+            f"Trained model not found at {model_path}. Run `python train_model.py` first."
+        )
+    rf_model = joblib.load(model_path)
 
     # 2. Predict on Test Set
     y_pred = rf_model.predict(X_test)
@@ -20,7 +28,9 @@ def visualize_results(X_test, y_test_encoded, le_target):
 
     target_names = [str(cls) for cls in le_target.classes_]
     print(
-        classification_report(y_test_filtered, y_pred_filtered, target_names=target_names)
+        classification_report(
+            y_test_filtered, y_pred_filtered, target_names=target_names
+        )
     )
 
     # 4. Visualize Confusion Matrix

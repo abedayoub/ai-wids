@@ -5,16 +5,13 @@ import numpy as np
 import gc
 from sklearn.preprocessing import LabelEncoder
 from sklearn.impute import SimpleImputer
-import warnings
-
-warnings.filterwarnings("ignore")
 
 
 def df_downcast(df):
     """Iterate through columns and downcast numeric types to save RAM."""
     for col in df.columns:
         col_type = df[col].dtype
-        if col_type != object:
+        if not pd.api.types.is_object_dtype(col_type):
             c_min, c_max = df[col].min(), df[col].max()
             if str(col_type)[:3] == "int":
                 if c_min > np.iinfo(np.int8).min and c_max < np.iinfo(np.int8).max:
