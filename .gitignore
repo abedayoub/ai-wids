@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated training and inference artifacts
+/artifacts/*
+!/artifacts/.gitkeep
+
+# Local packet captures and extracted packet data
+/pcap_demo/*
+!/pcap_demo/.gitkeep
+*.pcap
+*.pcapng
+extracted_features.csv
+
+# Kaggle downloads and local environment files
+.kaggle/
+.env
+.env.*
+!.env.example
